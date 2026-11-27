@@ -279,7 +279,7 @@ submitExam=function(){
  if(!before&&submitted){
   const correctCount=score(),percent=Math.round(correctCount/session.length*100);
   const wrongQuestions=session.filter(q=>answers[q.id]!==q.answer);
-  saveSession(correctCount,percent,wrongQuestions);
+  if(window.__saveCloudSession)window.__saveCloudSession(correctCount,percent,wrongQuestions);
  }
 };
 
@@ -359,6 +359,7 @@ submitExam=function(){
    msg('本次成績、逐題作答及錯題紀錄已同步。');
   }catch(e){msg('雲端同步失敗：'+e.message+'；本機資料仍保留。',true);}
  }
+ window.__saveCloudSession=saveSession;
  async function dashboard(){
   $id('learningDashboard').classList.remove('hide');
   if(!client||!user){$id('learningSummary').textContent='登入雲端帳號後即可查看個人統計。';return;}
