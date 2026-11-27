@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "工業工程管理個人化學習系統",
+  "short_name": "工管學習",
+  "description": "工業工程管理四科題庫、個人作答紀錄、成績分析與雲端錯題同步",
+  "lang": "zh-Hant",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#081522",
+  "theme_color": "#081522",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
