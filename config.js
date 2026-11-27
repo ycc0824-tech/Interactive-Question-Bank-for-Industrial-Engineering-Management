@@ -1,6 +1,6 @@
-// Supabase 專案設定：請填入 Project URL 與 anon/public key。
-// 請勿將 service_role key 或任何 secret 放入前端。
+// Supabase 前端公開設定；僅放 Project URL 與 Publishable Key。
+// 請勿將 Secret key、service_role 或資料庫密碼放入此檔案。
 window.IE_SUPABASE_CONFIG = {
-  url: "YOUR_SUPABASE_PROJECT_URL",
-  anonKey: "YOUR_SUPABASE_ANON_PUBLIC_KEY"
+  url: "https://gecedimfccieagrhsbds.supabase.co",
+  anonKey: "sb_publishable_ZyUscdWv459B_2icineciQ_ffUmr7pF"
 };
