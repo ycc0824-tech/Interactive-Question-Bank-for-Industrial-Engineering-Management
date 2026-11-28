@@ -36,7 +36,7 @@ footer{max-width:1200px;margin:20px auto 40px;padding:0 18px;color:var(--muted);
  <div id="authControls" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:12px">
   <input id="cloudEmail" type="email" placeholder="電子郵件" autocomplete="email">
   <input id="cloudPassword" type="password" placeholder="密碼（至少 8 字元）" autocomplete="current-password">
-  <button id="cloudSignIn" type="button">登入</button><button class="secondary" id="cloudSignUp" type="button">建立帳號</button><button class="secondary" id="cloudGoogle" type="button">Google 登入</button>
+  <button id="cloudSignIn" type="button">登入</button><button class="secondary" id="cloudSignUp" type="button">建立帳號</button>
  </div>
  <div id="cloudSignedIn" class="hide" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px"><span id="cloudUserLabel"></span><button class="secondary" id="cloudSync" type="button">立即同步</button><button class="secondary" id="cloudSignOut" type="button">登出</button></div>
  <p id="cloudMessage" class="notice">雲端功能需完成 Supabase 專案設定；尚未設定時，題庫仍可本機使用。</p>
@@ -314,7 +314,7 @@ submitExam=function(){
    let r;
    if(kind==='login')r=await client.auth.signInWithPassword({email,password});
    else if(kind==='signup')r=await client.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
-   else r=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});
+   else throw new Error('不支援的登入方式。');
    if(r.error)throw r.error;
    msg(kind==='signup'&&!r.data.session?'帳號已建立，請收取電子郵件驗證信。':'已送出登入要求。');
   }catch(e){msg(e.message||'登入失敗。',true);}
@@ -383,7 +383,6 @@ submitExam=function(){
  }
  $id('cloudSignIn').addEventListener('click',()=>auth('login'));
  $id('cloudSignUp').addEventListener('click',()=>auth('signup'));
- $id('cloudGoogle').addEventListener('click',()=>auth('google'));
  $id('cloudSignOut').addEventListener('click',async()=>{if(client)await client.auth.signOut();authView(null);});
  $id('cloudSync').addEventListener('click',async()=>{try{await syncWrong();await dashboard();msg('雲端同步完成。');}catch(e){msg(e.message,true);}});
  $id('learningDashboardToggle').addEventListener('click',dashboard);
