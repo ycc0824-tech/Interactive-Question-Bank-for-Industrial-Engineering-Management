@@ -4,7 +4,7 @@
 
 ## 系統入口
 - 工業工程管理題庫：原有首頁。
-- 六標準差綠帶雲端帳號與管理後台：`https://ycc0824-tech.github.io/Interactive-Question-Bank-for-Industrial-Engineering-Management/sixsigma/`。
+- 六標準差綠帶雲端帳號與管理後台：`https://ycc0824-tech.github.io/Interactive-Question-Bank-for-Industrial-Engineering-Management/sixsigma/`。\n- 六標準差資料使用同一 Supabase 專案中的獨立 PostgreSQL schema `sixsigma`，與工業工程管理的 `public` schema 分離。
 
 ## 已整合功能
 - 練習模式：逐題作答後立即顯示正確答案與解析。
