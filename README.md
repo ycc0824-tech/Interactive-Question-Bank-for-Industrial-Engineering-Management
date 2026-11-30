@@ -2,7 +2,7 @@
 
 原有互動式歷屆題庫已整合個人帳號、學習儀表板及雲端紀錄功能，保留原網站網址與題庫內容。
 
-## 已整合功能
+## 系統入口\n- 工業工程管理題庫：原有首頁。\n- 六標準差綠帶雲端帳號與管理後台：`https://ycc0824-tech.github.io/Interactive-Question-Bank-for-Industrial-Engineering-Management/sixsigma/`。\n\n## 已整合功能
 - 練習模式：逐題作答後立即顯示正確答案與解析。
 - 模擬考試：作答期間不顯示答案，交卷後統一檢討。
 - 電子郵件／密碼註冊登入及 Google OAuth（需在 Supabase 啟用 Google Provider）。
