@@ -43,8 +43,8 @@ footer{max-width:1200px;margin:20px auto 40px;padding:0 18px;color:var(--muted);
 </section>
 <section class="panel hide" id="learningDashboard" style="margin-bottom:18px">
  <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2>我的學習統計</h2><button class="secondary" id="closeDashboard" type="button">返回題庫</button></div>
- <div id="learningSummary" class="stats"></div><h3>各科目正確率</h3><div id="learningSubjects"></div>
- <h3>歷次成績</h3><div id="learningHistory"></div><h3>錯題複習紀錄</h3><div id="learningWrong"></div>
+ <div id="learningSummary" class="stats"></div><h3>各科目正確率</h3><div id="learningSubjects"></div><div id="learningSubjectChart" class="feedback" aria-label="各科目正確率圖表"></div>
+ <h3>歷次成績趨勢</h3><div id="learningHistoryChart" class="feedback" aria-label="歷次成績趨勢圖"></div><h3>歷次成績明細</h3><div id="learningHistory"></div><h3>錯題複習紀錄</h3><div id="learningWrong"></div>
 </section>
 <div class="layout">
 <aside class="panel"><h2>考試設定</h2>
@@ -292,6 +292,15 @@ submitExam=function(){
  if(!before&&submitted){
   const correctCount=score(),percent=Math.round(correctCount/session.length*100);
   const wrongQuestions=session.filter(q=>!isCorrect(q,answers[q.id]));
+  try{
+   const now=new Date().toISOString();
+   const history=JSON.parse(localStorage.getItem('ie_session_history')||'[]');
+   history.unshift({created_at:now,mode,subject:$('subject').value,question_count:session.length,correct_count:correctCount,accuracy_pct:percent});
+   localStorage.setItem('ie_session_history',JSON.stringify(history.slice(0,50)));
+   const attempts=JSON.parse(localStorage.getItem('ie_attempt_history')||'[]');
+   const rows=session.map(q=>({created_at:now,subject:q.subject,question_id:String(q.id),is_correct:isCorrect(q,answers[q.id])}));
+   localStorage.setItem('ie_attempt_history',JSON.stringify(rows.concat(attempts).slice(0,5000)));
+  }catch(e){}
   if(window.__saveCloudSession)window.__saveCloudSession(correctCount,percent,wrongQuestions);
  }
 };
@@ -373,24 +382,53 @@ submitExam=function(){
   }catch(e){msg('雲端同步失敗：'+e.message+'；本機資料仍保留。',true);}
  }
  window.__saveCloudSession=saveSession;
+ function renderLearningCharts(attempts,sessions){
+  const subjects=['生產與作業管理','品質管理','設施規劃','人因工程'];
+  const colors=['#25c5b4','#5ca9ff','#e8bb62','#40c98b'];
+  const subjectRows=subjects.map((s,i)=>{
+   const rows=attempts.filter(x=>x.subject===s),correct=rows.filter(x=>x.is_correct).length,p=rows.length?Math.round(correct/rows.length*100):0;
+   return {s,correct,total:rows.length,p,color:colors[i]};
+  });
+  $id('learningSubjectChart').innerHTML='<b>各科目正確率比較</b><svg viewBox="0 0 720 250" role="img" aria-label="四科正確率橫條圖" style="width:100%;height:auto;display:block;margin-top:10px">'+
+   [0,25,50,75,100].map(v=>'<line x1="'+(190+v*4.5)+'" y1="20" x2="'+(190+v*4.5)+'" y2="220" stroke="#35546a" stroke-dasharray="3 4"/><text x="'+(190+v*4.5)+'" y="240" fill="#9eb4c4" font-size="12" text-anchor="middle">'+v+'%</text>').join('')+
+   subjectRows.map((r,i)=>'<text x="8" y="'+(52+i*48)+'" fill="#edf5fa" font-size="14">'+r.s+'</text><rect x="190" y="'+(32+i*48)+'" width="450" height="24" rx="6" fill="#20394c"/><rect x="190" y="'+(32+i*48)+'" width="'+(r.p*4.5)+'" height="24" rx="6" fill="'+r.color+'"/><text x="655" y="'+(50+i*48)+'" fill="#edf5fa" font-size="13">'+(r.total?r.p+'%':'—')+'</text><text x="690" y="'+(50+i*48)+'" fill="#9eb4c4" font-size="11" text-anchor="end">'+(r.total?r.correct+'/'+r.total:'')+'</text>').join('')+
+   '</svg>';
+  const recent=[...sessions].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).slice(-10);
+  if(!recent.length){$id('learningHistoryChart').innerHTML='<span class="muted">完成測驗後，這裡會顯示最近 10 次成績趨勢。</span>';return;}
+  const pts=recent.map((x,i)=>({x:58+(recent.length===1?0:i*604/(recent.length-1)),y:178-(Math.max(0,Math.min(100,Number(x.accuracy_pct)||0))*1.35),p:Math.max(0,Math.min(100,Number(x.accuracy_pct)||0))}));
+  const path=pts.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');
+  $id('learningHistoryChart').innerHTML='<b>最近 '+recent.length+' 次測驗正確率</b><svg viewBox="0 0 720 235" role="img" aria-label="最近十次測驗正確率折線圖" style="width:100%;height:auto;display:block;margin-top:10px">'+
+   [0,50,100].map(v=>{const y=178-v*1.35;return '<line x1="48" y1="'+y+'" x2="675" y2="'+y+'" stroke="#35546a" stroke-dasharray="3 4"/><text x="38" y="'+(y+4)+'" fill="#9eb4c4" font-size="11" text-anchor="end">'+v+'%</text>';}).join('')+
+   '<path d="'+path+'" fill="none" stroke="#25c5b4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+
+   pts.map((p,i)=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="5" fill="#5ca9ff"/><text x="'+p.x+'" y="'+(p.y-10)+'" fill="#edf5fa" font-size="11" text-anchor="middle">'+p.p+'%</text><text x="'+p.x+'" y="210" fill="#9eb4c4" font-size="11" text-anchor="middle">'+(i+1)+'</text>').join('')+
+   '</svg>';
+ }
  async function dashboard(){
   $id('learningDashboard').classList.remove('hide');
   document.querySelector('.layout').classList.add('hide');
-  if(!client||!user){$id('learningSummary').textContent='登入雲端帳號後即可查看個人統計。';return;}
-  try{
-   const [{data:sessions,error:a},{data:attempts,error:b},{data:wrongs,error:c}]=await Promise.all([
-    client.from('study_sessions').select('*').order('created_at',{ascending:false}).limit(100),
-    client.from('question_attempts').select('subject,is_correct').limit(5000),
-    client.from('wrong_questions').select('*').order('last_wrong_at',{ascending:false}).limit(300)
-   ]);
-   if(a||b||c)throw a||b||c;
-   const n=sessions.length,avg=n?Math.round(sessions.reduce((v,x)=>v+Number(x.accuracy_pct||0),0)/n):0;
-   $id('learningSummary').innerHTML='<div class="stat"><b>'+n+'</b><small>測驗次數</small></div><div class="stat"><b>'+avg+'%</b><small>平均正確率</small></div><div class="stat"><b>'+attempts.length+'</b><small>累積作答</small></div><div class="stat"><b>'+wrongs.filter(x=>!x.mastered_at).length+'</b><small>待複習錯題</small></div>';
-   const subjects=['生產與作業管理','品質管理','設施規劃','人因工程'];
-   $id('learningSubjects').innerHTML='<div class="subject-stats-grid">'+subjects.map(s=>{const a=attempts.filter(x=>x.subject===s),ok=a.filter(x=>x.is_correct).length,p=a.length?Math.round(ok/a.length*100):0;return '<div class="stat"><b>'+s+'：'+(a.length?p+'%':'尚無紀錄')+'</b><small>'+ok+' / '+a.length+' 題答對</small><div class="progress"><div style="width:'+p+'%"></div></div></div>';}).join('')+'</div>';
-   $id('learningHistory').innerHTML=n?sessions.map(x=>'<div class="feedback"><b>'+(x.mode==='exam'?'模擬考':'練習')+'｜'+esc(x.subject)+'｜'+x.correct_count+'/'+x.question_count+'（'+x.accuracy_pct+'%）</b><div class="notice">'+new Date(x.created_at).toLocaleString('zh-TW')+'</div></div>').join(''):'<p class="muted">尚無測驗紀錄。</p>';
-   $id('learningWrong').innerHTML=wrongs.length?'<div class="wrong-list-scroll">'+wrongs.map(x=>'<div class="feedback"><b>'+esc(x.subject||'未分類')+'｜'+esc(x.question_id)+'｜'+(x.mastered_at?'已掌握':'待複習')+'</b><div class="notice">答錯 '+x.wrong_count+' 次；複習 '+(x.review_count||0)+' 次</div></div>').join('')+'</div>':'<p class="muted">目前沒有錯題紀錄。</p>';
-  }catch(e){msg('讀取學習統計失敗：'+e.message,true);}
+  let sessions=[],attempts=[],wrongs=[];
+  if(client&&user){
+   try{
+    const [{data:s,error:a},{data:q,error:b},{data:w,error:c}]=await Promise.all([
+     client.from('study_sessions').select('*').order('created_at',{ascending:false}).limit(100),
+     client.from('question_attempts').select('subject,is_correct').limit(5000),
+     client.from('wrong_questions').select('*').order('last_wrong_at',{ascending:false}).limit(300)
+    ]);
+    if(a||b||c)throw a||b||c;
+    sessions=s||[];attempts=q||[];wrongs=w||[];
+   }catch(e){msg('讀取雲端學習統計失敗：'+e.message,true);}
+  }else{
+   try{sessions=JSON.parse(localStorage.getItem('ie_session_history')||'[]');attempts=JSON.parse(localStorage.getItem('ie_attempt_history')||'[]');}
+   catch(e){sessions=[];attempts=[];}
+   wrongs=localIds().map(id=>({question_id:id,mastered_at:null,wrong_count:1}));
+  }
+  const n=sessions.length,avg=n?Math.round(sessions.reduce((v,x)=>v+Number(x.accuracy_pct||0),0)/n):0;
+  $id('learningSummary').innerHTML='<div class="stat"><b>'+n+'</b><small>測驗次數</small></div><div class="stat"><b>'+avg+'%</b><small>平均正確率</small></div><div class="stat"><b>'+attempts.length+'</b><small>累積作答</small></div><div class="stat"><b>'+wrongs.filter(x=>!x.mastered_at).length+'</b><small>待複習錯題</small></div>';
+  const subjects=['生產與作業管理','品質管理','設施規劃','人因工程'];
+  $id('learningSubjects').innerHTML='<div class="subject-stats-grid">'+subjects.map(s=>{const a=attempts.filter(x=>x.subject===s),ok=a.filter(x=>x.is_correct).length,p=a.length?Math.round(ok/a.length*100):0;return '<div class="stat"><b>'+s+'：'+(a.length?p+'%':'尚無紀錄')+'</b><small>'+ok+' / '+a.length+' 題答對</small><div class="progress"><div style="width:'+p+'%"></div></div></div>';}).join('')+'</div>';
+  renderLearningCharts(attempts,sessions);
+  $id('learningHistory').innerHTML=n?sessions.map(x=>'<div class="feedback"><b>'+(x.mode==='exam'?'模擬考':'練習')+'｜'+esc(x.subject)+'｜'+x.correct_count+'/'+x.question_count+'（'+x.accuracy_pct+'%）</b><div class="notice">'+new Date(x.created_at).toLocaleString('zh-TW')+'</div></div>').join(''):'<p class="muted">尚無測驗紀錄。</p>';
+  $id('learningWrong').innerHTML=wrongs.length?'<div class="wrong-list-scroll">'+wrongs.map(x=>'<div class="feedback"><b>'+esc(x.subject||'未分類')+'｜'+esc(x.question_id)+'｜'+(x.mastered_at?'已掌握':'待複習')+'</b><div class="notice">答錯 '+(x.wrong_count||1)+' 次；複習 '+(x.review_count||0)+' 次</div></div>').join('')+'</div>':'<p class="muted">目前沒有錯題紀錄。</p>';
  }
  $id('cloudSignIn').addEventListener('click',()=>auth('login'));
  $id('cloudSignUp').addEventListener('click',()=>auth('signup'));
