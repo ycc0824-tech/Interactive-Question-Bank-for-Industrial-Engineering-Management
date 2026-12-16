@@ -86,7 +86,7 @@ function saveWrongBank(ids){localStorage.setItem('ie_wrong_bank',JSON.stringify(
 function updateWrongCount(){const el=$('wrongCount');if(el)el.textContent=`${getWrongBank().length} 題`}
 function addWrong(id){let a=getWrongBank();if(!a.includes(id)){a.push(id);saveWrongBank(a)}else updateWrongCount()}
 function removeWrong(id){saveWrongBank(getWrongBank().filter(x=>x!==id))}
-function isCorrect(q,answer){return !!answer&&(q.scoring==='all_credit'||(q.acceptedAnswers||[q.answer]).includes(answer));}
+function isCorrect(q,answer){return q.scoring==='all_credit'||(!!answer&&(q.acceptedAnswers||[q.answer]).includes(answer));}
 function displayAnswer(q){return q.scoring==='all_credit'?'送分（所有作答均給分）':(q.acceptedAnswers&&q.acceptedAnswers.length>1?q.acceptedAnswers.join(' 或 '):q.answer);}
 function filtered(){let s=$('subject').value,src=$('sourceFilter').value;return BANK.filter(q=>q.verified&&(q.answer||q.scoring==='all_credit')&&Object.keys(q.options).length>=2&&(s==='全部科目'||q.subject===s)&&(src==='all'||(src==='recent'?q.year>=113:src==='old'?q.year<=112:getWrongBank().includes(q.id))));}
 function updateStats(){updateWrongCount();let all=filtered();$('totalCount').textContent=all.length;$('answeredCount').textContent=Object.keys(answers).filter(k=>answers[k]).length;$('scoreCount').textContent=submitted?`${score()}/${session.length}`:'—';}
@@ -275,7 +275,7 @@ function submitExam(){
  session.forEach(q=>{if(isCorrect(q,answers[q.id]))removeWrong(q.id);else addWrong(q.id);});
  let sc=score(),pct=Math.round(sc/session.length*100),wrong=session.filter(q=>!isCorrect(q,answers[q.id]));
  $('quiz').classList.add('hide');$('results').classList.remove('hide');
- $('results').innerHTML=`<div class="result"><div class="muted">${mode==='practice'?'練習結果':'模擬考成績'}</div><strong>${sc} / ${session.length} 題</strong><div>${pct}% 正確率 · ${$('timer').textContent}</div><div class="progress"><div style="width:${pct}%"></div></div><p>本回合答錯／未作答 ${wrong.length} 題，已加入錯題庫；答對題目已自錯題庫移除。錯題庫目前共 ${getWrongBank().length} 題。</p><div class="actions"><button onclick="startWrongPractice()">開始錯題練習</button><button class="secondary" onclick="startSession()">再測一次</button></div></div><div class="question"><h2>逐題檢討</h2>${session.map((q,i)=>{let a=answers[q.id]||'未作答',ok=a===q.answer;return `<div class="feedback ${ok?'good':'bad'}"><b>${i+1}. ${ok?'答對':'答錯'}｜你的答案：${a}｜正確答案：${q.answer}</b>${renderQuestionStem(q)}<div class="notice">${q.explanation?esc(q.explanation):'解析待補：目前可查核資料未提供本題完整公式或計算步驟。'}</div><div class="source">試題來源：${esc(q.source)}<br>答案來源：${esc(q.answer_source||'未辨識')}${q.explanation_source?'<br>'+esc(q.explanation_source):''}</div></div>`}).join('')}</div>`;
+ $('results').innerHTML=`<div class="result"><div class="muted">${mode==='practice'?'練習結果':'模擬考成績'}</div><strong>${sc} / ${session.length} 題</strong><div>${pct}% 正確率 · ${$('timer').textContent}</div><div class="progress"><div style="width:${pct}%"></div></div><p>本回合答錯／未作答 ${wrong.length} 題，已加入錯題庫；答對題目已自錯題庫移除。錯題庫目前共 ${getWrongBank().length} 題。</p><div class="actions"><button onclick="startWrongPractice()">開始錯題練習</button><button class="secondary" onclick="startSession()">再測一次</button></div></div><div class="question"><h2>逐題檢討</h2>${session.map((q,i)=>{let a=answers[q.id]||'未作答',ok=isCorrect(q,answers[q.id]);return `<div class="feedback ${ok?'good':'bad'}"><b>${i+1}. ${ok?'答對':'答錯'}｜你的答案：${a}｜正確答案：${displayAnswer(q)}</b>${renderQuestionStem(q)}<div class="notice">${q.explanation?esc(q.explanation):'解析待補：目前可查核資料未提供本題完整公式或計算步驟。'}</div><div class="source">試題來源：${esc(q.source)}<br>答案來源：${esc(q.answer_source||'未辨識')}${q.explanation_source?'<br>'+esc(q.explanation_source):''}</div></div>`}).join('')}</div>`;
  updateStats();
 }
 function startWrongPractice(){
@@ -291,7 +291,7 @@ submitExam=function(){
  __originalSubmitExam();
  if(!before&&submitted){
   const correctCount=score(),percent=Math.round(correctCount/session.length*100);
-  const wrongQuestions=session.filter(q=>answers[q.id]!==q.answer);
+  const wrongQuestions=session.filter(q=>!isCorrect(q,answers[q.id]));
   if(window.__saveCloudSession)window.__saveCloudSession(correctCount,percent,wrongQuestions);
  }
 };
@@ -352,7 +352,7 @@ submitExam=function(){
    const {data:record,error}=await client.from('study_sessions').insert({user_id:user.id,mode,subject:$('subject').value,question_count:session.length,correct_count:correctCount,accuracy_pct:percent,duration_seconds:Math.max(0,Math.floor((Date.now()-startedAt)/1000))}).select('id').single();
    if(error)throw error;
    const now=new Date().toISOString();
-   const attempts=session.map(q=>({user_id:user.id,session_id:record.id,question_id:String(q.id),subject:q.subject,selected_answer:answers[q.id]||null,correct_answer:q.answer,is_correct:answers[q.id]===q.answer,question_stem:q.stem,explanation:q.explanation||null}));
+   const attempts=session.map(q=>({user_id:user.id,session_id:record.id,question_id:String(q.id),subject:q.subject,selected_answer:answers[q.id]||null,correct_answer:displayAnswer(q),is_correct:isCorrect(q,answers[q.id]),question_stem:q.stem,explanation:q.explanation||null}));
    const {error:attemptError}=await client.from('question_attempts').insert(attempts);if(attemptError)throw attemptError;
    const wrongIds=wrongQuestions.map(q=>String(q.id));
    if(wrongIds.length){
@@ -362,7 +362,7 @@ submitExam=function(){
     const rows=wrongQuestions.map(q=>({user_id:user.id,question_id:String(q.id),subject:q.subject,question_stem:q.stem,correct_answer:q.answer,wrong_count:(counts.get(String(q.id))||0)+1,last_wrong_at:now,mastered_at:null}));
     const {error}=await client.from('wrong_questions').upsert(rows,{onConflict:'user_id,question_id'});if(error)throw error;
    }
-   const correctIds=session.filter(q=>answers[q.id]===q.answer).map(q=>String(q.id));
+   const correctIds=session.filter(q=>isCorrect(q,answers[q.id])).map(q=>String(q.id));
    if(correctIds.length){
     const {data:oldRows,error:readError}=await client.from('wrong_questions').select('question_id,review_count').in('question_id',correctIds);
     if(readError)throw readError;
