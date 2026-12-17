@@ -298,12 +298,14 @@ function renderFormulaHint(q){
  const raw=String(q.explanation||'');
  const formulaMatches=[...raw.matchAll(/(?:【公式[^】]*】|【計算原則】|【計算方式】|公式：|公式:)([^\\n]*)/g)];
  const methodMatches=[...raw.matchAll(/(?:【方法】|【判斷原則】|【判斷方法】|【推導】|【排序步驟】)([^\\n]*)/g)];
- const formulaLines=formulaMatches.map(m=>m[1].trim().replace(/^[-：:\\s]+/, '')).filter(Boolean);
- const methodLines=methodMatches.map(m=>m[1].trim().replace(/^[-：:\\s]+/, '')).filter(Boolean);
- if(!formulaLines.length&&!methodLines.length)return '';
+ const calcMatches=[...raw.matchAll(/(?:【計算】|【代入】|【逐階計算】|【計算過程】|【計算與判斷】)([^\\n]*)/g)];
+ const lines=arr=>arr.map(m=>m[1].trim().replace(/^[-：:\\s]+/, '')).filter(Boolean);
+ const formulas=lines(formulaMatches),methods=lines(methodMatches),calculations=lines(calcMatches);
+ if(!formulas.length&&!methods.length&&!calculations.length)return '';
  let html='<div class="formula-hint">';
- if(formulaLines.length)html+='<strong>公式提示</strong><div class="formula-text">'+formulaLines.map(esc).join('<br>')+'</div>';
- if(methodLines.length)html+='<strong>解題方法提示</strong><div class="formula-text">'+methodLines.map(esc).join('<br>')+'</div>';
+ if(formulas.length)html+='<strong>公式提示</strong><div class="formula-text">'+formulas.map(esc).join('<br>')+'</div>';
+ if(methods.length)html+='<strong>解題方法提示</strong><div class="formula-text">'+methods.map(esc).join('<br>')+'</div>';
+ if(calculations.length)html+='<strong>計算提示</strong><div class="formula-text">'+calculations.map(esc).join('<br>')+'</div>';
  return html+'</div>';
 }
 function render(){if(!session.length)return;let q=session[idx],picked=answers[q.id]||'';$('position').textContent=`第 ${idx+1} / ${session.length} 題`;$('scoreLive').textContent=`已作答 ${Object.keys(answers).filter(k=>answers[k]).length} / ${session.length} 題`;$('progressBar').style.width=((idx+1)/session.length*100)+'%';
