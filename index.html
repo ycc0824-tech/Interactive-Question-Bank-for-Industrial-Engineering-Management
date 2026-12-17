@@ -296,11 +296,10 @@ function renderQuestionStem(q){
 }
 function renderFormulaHint(q){
  const raw=String(q.explanation||'');
- const match=raw.match(/(?:【公式[^】]*】|【計算原則】|【計算方式】|公式：|公式:)([\s\S]*?)(?=(?:【代號與單位】|【符號】|【已知】|【代入計算】|【計算】|【計算原則】|【計算方式】|【解題】|【推論】|【判斷】|【選項辨析】|$))/);
- if(!match)return '';
- const formula=match[1].trim().split(/\n/)[0].replace(/^[-：:\s]+/,'');
- if(!formula)return '';
- return '<div class="formula-hint"><strong>公式提示</strong><div class="formula-text">'+esc(formula)+'</div></div>';
+ const matches=[...raw.matchAll(/(?:【公式[^】]*】|【計算原則】|【計算方式】|公式：|公式:)([^\\n]*)/g)];
+ const formulas=matches.map(m=>m[1].trim().replace(/^[-：:\\s]+/,'' )).filter(Boolean);
+ if(!formulas.length)return '';
+ return '<div class="formula-hint"><strong>公式提示</strong><div class="formula-text">'+formulas.map(esc).join('<br>')+'</div></div>';
 }
 function render(){if(!session.length)return;let q=session[idx],picked=answers[q.id]||'';$('position').textContent=`第 ${idx+1} / ${session.length} 題`;$('scoreLive').textContent=`已作答 ${Object.keys(answers).filter(k=>answers[k]).length} / ${session.length} 題`;$('progressBar').style.width=((idx+1)/session.length*100)+'%';
 let opts=Object.entries(q.options);let html=`<article class="question"><div class="qmeta"><span class="tag">${q.subject}</span><span class="tag">${q.year} 年第 ${q.session} 次</span><span class="tag">原第 ${q.number} 題</span><span class="tag">${q.appearances.length>1?'重複考題 ×'+q.appearances.length:'歷屆題'}</span>${q.verified===false?'<span class="tag">待複核</span>':''}</span>${q._groupSize>1?`<span class="tag group-tag">題組第 ${q._groupIndex} / ${q._groupSize} 題</span>`:''}</div>${renderQuestionStem(q)}${renderFormulaHint(q)}<div class="options">${opts.map(([k,v])=>{let state='';if(picked&&mode==='practice'){if(isCorrect(q,k))state='correct';else if(k===picked)state='wrong';}return `<label class="option ${picked===k?'selected':''} ${state}"><input type="radio" name="answer" value="${k}" ${picked===k?'checked':''} ${picked&&mode==='practice'?'disabled':''}><span><b>(${k})</b> ${esc(v)}</span></label>`}).join('')}</div>`;
