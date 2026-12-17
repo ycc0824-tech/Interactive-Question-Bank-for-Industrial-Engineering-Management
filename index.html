@@ -12,6 +12,10 @@ main{max-width:1200px;margin:24px auto;padding:0 18px}.layout{display:grid;grid-
 .official-count span{font-size:12px;color:var(--muted);text-align:right}
 .group-tag{background:#5a4820;color:#ffe2a0;border:1px solid #9c7a32}.wrong-count{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding:10px 12px;border:1px solid #7b3942;background:#301d29;border-radius:10px;color:#ffd9dc}
 .wrong-count span{font-size:13px}.wrong-count strong{font-size:18px;color:#ff9da6}
+.selection-block{margin:12px 0 16px;padding:14px;background:#0a1b29;border:1px solid #29475d;border-radius:13px;display:grid;grid-template-columns:1fr;gap:4px}
+.selection-block .field{margin:4px 0 10px}
+.selection-block .mode-field{padding-top:10px;border-top:1px solid #29475d}
+.selection-block .field label{font-size:13px;font-weight:650;color:#b7cbd8;margin-bottom:8px}
 .subject-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .subject-btn{width:100%;min-height:42px;background:#203c52;color:var(--muted);border:1px solid #35546a;text-align:center;padding:9px 10px;line-height:1.35}
 .subject-btn.active{background:#145d60;color:#eafffb;border-color:var(--teal);box-shadow:0 0 0 1px #14b8a6 inset}
@@ -48,6 +52,7 @@ footer{max-width:1200px;margin:20px auto 40px;padding:0 18px;color:var(--muted);
 </section>
 <div class="layout">
 <aside class="panel"><h2>考試設定</h2>
+<div class="selection-block" aria-label="考試選擇區">
 <div class="field"><label>選擇考試科目</label>
 <div class="subject-buttons" id="subjectButtons" role="group" aria-label="選擇考試科目">
 <button type="button" class="subject-btn active" data-subject="全部科目" aria-pressed="true" onclick="setSubject('全部科目')">全部科目</button>
@@ -58,7 +63,8 @@ footer{max-width:1200px;margin:20px auto 40px;padding:0 18px;color:var(--muted);
 </div>
 <select id="subject" class="visually-hidden" aria-hidden="true" tabindex="-1"><option>全部科目</option><option>生產與作業管理</option><option>品質管理</option><option>設施規劃</option><option>人因工程</option></select>
 </div>
-<div class="field"><label>作答模式</label><div class="mode"><button id="practiceBtn" class="active" onclick="setMode('practice')">練習模式</button><button id="examBtn" onclick="setMode('exam')">模擬考試</button></div></div>
+<div class="field mode-field"><label>作答模式</label><div class="mode"><button id="practiceBtn" class="active" onclick="setMode('practice')">練習模式</button><button id="examBtn" onclick="setMode('exam')">模擬考試</button></div></div>
+</div>
 <div class="field"><label>正式考試題數</label>
 <div class="official-count" id="officialCount"><strong>155 題</strong><span>四科正式考試題數合計</span></div>
 </div>
