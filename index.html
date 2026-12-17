@@ -64,6 +64,7 @@ footer{max-width:1200px;margin:20px auto 40px;padding:0 18px;color:var(--muted);
 <select id="subject" class="visually-hidden" aria-hidden="true" tabindex="-1"><option>全部科目</option><option>生產與作業管理</option><option>品質管理</option><option>設施規劃</option><option>人因工程</option></select>
 </div>
 <div class="field mode-field"><label>作答模式</label><div class="mode"><button id="practiceBtn" class="active" onclick="setMode('practice')">練習模式</button><button id="examBtn" onclick="setMode('exam')">模擬考試</button></div></div>
+<button id="startSessionBtn" style="width:100%;margin:4px 0 2px" onclick="startSession()">開始作答</button>
 </div>
 <div class="field"><label>正式考試題數</label>
 <div class="official-count" id="officialCount"><strong>155 題</strong><span>四科正式考試題數合計</span></div>
@@ -73,7 +74,6 @@ footer{max-width:1200px;margin:20px auto 40px;padding:0 18px;color:var(--muted);
 </div>
 <div class="field"><label>題目來源</label><select id="sourceFilter"><option value="all">全部歷屆題目</option><option value="recent">近三年（113–115）</option><option value="old">較早年度（110–112）</option><option value="wrong">錯題庫（尚未答對）</option></select>
 <div class="wrong-count" id="wrongCountPanel"><span>目前錯題數</span><strong id="wrongCount">0 題</strong></div></div>
-<button style="width:100%;margin-top:8px" onclick="startSession()">開始作答</button>
 <div class="stats"><div class="stat"><b id="totalCount">—</b><small>可用題目</small></div><div class="stat"><b id="answeredCount">0</b><small>已作答</small></div><div class="stat"><b id="scoreCount">—</b><small>目前得分</small></div></div>
 <div class="notice">題目答案已與原始答案表配對；待複核題目會標示提醒，仍可進行練習與模擬考。作答後請查看解析中的疑義說明。</div>
 </aside>
