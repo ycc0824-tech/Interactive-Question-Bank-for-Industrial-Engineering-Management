@@ -62,6 +62,9 @@ footer{max-width:1200px;margin:20px auto 40px;padding:0 18px;color:var(--muted);
 <div class="field"><label>正式考試題數</label>
 <div class="official-count" id="officialCount"><strong>155 題</strong><span>四科正式考試題數合計</span></div>
 </div>
+<div class="field" id="practiceCountField"><label>練習模式每回合題數</label>
+<select id="practiceCount"><option value="10">10 題</option><option value="20" selected>20 題</option><option value="30">30 題</option><option value="all">全部可用題目</option></select>
+</div>
 <div class="field"><label>題目來源</label><select id="sourceFilter"><option value="all">全部歷屆題目</option><option value="recent">近三年（113–115）</option><option value="old">較早年度（110–112）</option><option value="wrong">錯題庫（尚未答對）</option></select>
 <div class="wrong-count" id="wrongCountPanel"><span>目前錯題數</span><strong id="wrongCount">0 題</strong></div></div>
 <button style="width:100%;margin-top:8px" onclick="startSession()">開始作答</button>
@@ -115,16 +118,16 @@ function setSubject(subject){
 }
 $('subject').addEventListener('change',()=>setSubject($('subject').value));$('sourceFilter').addEventListener('change',updateStats);
 function setMode(m){
+ if(session.length&&!submitted){
+  alert('目前測驗尚未交卷，請先完成並交卷後再切換模式。');
+  return;
+ }
  mode=m;
  $('practiceBtn').classList.toggle('active',m==='practice');
  $('examBtn').classList.toggle('active',m==='exam');
  $('modeTitle').textContent=m==='practice'?'練習模式':'模擬考試';
- $('modeDesc').textContent=m==='practice'?'逐題作答，選擇後立即顯示正確答案與解析。':'模擬正式考試，作答期間不顯示答案；交卷後統一檢討。';
- if(session.length&&!submitted){
-  $('practiceActions').classList.toggle('hide',m!=='practice');
-  $('examNav').classList.toggle('hide',m!=='exam');
-  if(m==='exam'){updateNav();$('examPrev').disabled=idx===0;$('examNext').disabled=idx===session.length-1;}
- }
+ $('modeDesc').textContent=m==='practice'?'自行選擇題數；每回合隨機抽題，作答後立即顯示答案與解析。':'依該科正式考試題數出題；保留前回合約70%題目並替換約30%，作答期間不顯示答案，交卷後統一檢討。';
+ $('practiceCountField').classList.toggle('hide',m!=='practice');
 }
 function shuffle(a){let x=[...a];for(let i=x.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;}
 
@@ -170,18 +173,18 @@ function makeBundles(items){
  return [...groups.values()].map(g=>g.sort((a,b)=>Number(a.number)-Number(b.number)))
   .map(g=>({items:g,ids:g.map(q=>q.id),size:g.length,retained:0}));
 }
-function chooseWholeGroups(items,count,subject){
+function chooseWholeGroups(items,count,subject,retainPrevious=true){
  const expanded=addRequiredParents(items);
  const bundles=makeBundles(expanded);
  if(!bundles.length)return [];
- const key='ie_prev_'+subject+'_'+$('sourceFilter').value;
+ const key='ie_prev_'+(retainPrevious?'exam':'practice')+'_'+subject+'_'+$('sourceFilter').value;
  let prev=[];
  try{prev=JSON.parse(localStorage.getItem(key)||'[]')}catch(e){}
  const prevSet=new Set(prev);
- bundles.forEach(g=>g.retained=g.ids.filter(id=>prevSet.has(id)).length);
+ bundles.forEach(g=>g.retained=retainPrevious?g.ids.filter(id=>prevSet.has(id)).length:0);
  const target=Math.min(Number(count),expanded.length);
  // Prefer groups already seen in the previous session, while selecting whole groups only.
- const ordered=shuffle(bundles).sort((a,b)=>b.retained-a.retained);
+ const ordered=retainPrevious?shuffle(bundles).sort((a,b)=>b.retained-a.retained):shuffle(bundles);
  // Subset-sum dynamic programming ensures the requested formal question count is exact.
  const dp=Array(target+1).fill(null);
  dp[0]={score:0,chosen:[]};
@@ -204,7 +207,7 @@ function chooseWholeGroups(items,count,subject){
  }
  const result=shuffle(chosen).flatMap(g=>g.items);
  const ids=result.map(q=>q.id);
- localStorage.setItem(key,JSON.stringify(ids));
+ if(retainPrevious)localStorage.setItem(key,JSON.stringify(ids));
  result.forEach(q=>{
   const g=chosen.find(x=>x.ids.includes(q.id));
   q._groupSize=g?g.size:1;
@@ -213,19 +216,23 @@ function chooseWholeGroups(items,count,subject){
  return result;
 }
 
-function chooseSession(arr,count,subj){return chooseWholeGroups(arr,count,subj);}
+function chooseSession(arr,count,subj){return chooseWholeGroups(arr,count,subj,mode==='exam');}
 function startSession(){
  pool=filtered();
  if(!pool.length){alert('此篩選條件下沒有可用題目。');return;}
  let subj=$('subject').value;
  let required=officialCountFor(subj);
  let available=pool.length;
- let target=required;
- if($('sourceFilter').value==='wrong'&&available<required){
+ let target=mode==='exam'?required:($('practiceCount').value==='all'?available:Number($('practiceCount').value));
+ if(mode==='practice'&&available<target){
   target=available;
-  if(!target){alert('錯題庫目前沒有待複習題目。');return;}
-  alert(`錯題庫目前有 ${available} 題，未達正式考試的 ${required} 題，本回合先練習現有錯題。`);
- }else if(available<required){
+  if(!target){alert('目前篩選條件沒有可用題目。');return;}
+  alert(`目前符合條件的題目只有 ${available} 題，本回合將使用全部可用題目。`);
+ }
+ if(mode==='exam'&&$('sourceFilter').value==='wrong'&&available<required){
+  alert(`錯題庫目前有 ${available} 題，未達正式考試的 ${required} 題。請改用練習模式複習錯題。`);
+  return;
+ }else if(mode==='exam'&&available<required){
   alert(`目前篩選條件只有 ${available} 題，未達此科正式考試的 ${required} 題。請調整題目來源。`);
   return;
  }
@@ -235,6 +242,8 @@ function startSession(){
   return;
  }
  idx=0;answers={};submitted=false;startedAt=Date.now();
+ $('practiceBtn').disabled=true;$('examBtn').disabled=true;
+ $('practiceBtn').setAttribute('aria-disabled','true');$('examBtn').setAttribute('aria-disabled','true');
  clearInterval(timerInt);timerInt=setInterval(tick,1000);
  $('welcome').classList.add('hide');$('results').classList.add('hide');$('quiz').classList.remove('hide');
  $('practiceActions').classList.toggle('hide',mode!=='practice');
@@ -298,6 +307,8 @@ function submitExam(){
  let done=Object.keys(answers).filter(k=>answers[k]).length;
  if(done<session.length&&!confirm(`目前已答 ${done}/${session.length} 題，確定交卷？未作答題目將以未作答計算。`))return;
  submitted=true;clearInterval(timerInt);
+ $('practiceBtn').disabled=false;$('examBtn').disabled=false;
+ $('practiceBtn').setAttribute('aria-disabled','false');$('examBtn').setAttribute('aria-disabled','false');
  session.forEach(q=>{if(isCorrect(q,answers[q.id]))removeWrong(q.id);else addWrong(q.id);});
  let sc=score(),pct=Math.round(sc/session.length*100),wrong=session.filter(q=>!isCorrect(q,answers[q.id]));
  $('quiz').classList.add('hide');$('results').classList.remove('hide');
