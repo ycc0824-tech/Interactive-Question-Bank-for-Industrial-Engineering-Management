@@ -296,9 +296,9 @@ function renderQuestionStem(q){
 }
 function renderFormulaHint(q){
  const raw=String(q.explanation||'');
- const match=raw.match(/(?:【公式】|公式：|公式:)([\\s\\S]*?)(?=(?:【符號】|【解題】|【計算】|【推論】|【選項辨析】|$))/);
+ const match=raw.match(/(?:【公式】|公式：|公式:)([\s\S]*?)(?=(?:【符號】|【解題】|【計算】|【推論】|【選項辨析】|$))/);
  if(!match)return '';
- const formula=match[1].trim().replace(/^[-：:\\s]+/,'');
+ const formula=match[1].trim().replace(/^[-：:\s]+/,'');
  if(!formula)return '';
  return '<div class="formula-hint"><strong>公式提示</strong><div class="formula-text">'+esc(formula)+'</div></div>';
 }
