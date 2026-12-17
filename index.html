@@ -296,7 +296,7 @@ function renderQuestionStem(q){
 }
 function renderFormulaHint(q){
  const raw=String(q.explanation||'');
- const match=raw.match(/(?:【公式(?:與排序|提示)?】|【計算原則】|【計算方式】|公式：|公式:)([\s\S]*?)(?=(?:【符號】|【已知】|【解題】|【計算】|【計算原則】|【計算方式】|【推論】|【判斷】|【選項辨析】|$))/);
+ const match=raw.match(/(?:【公式[^】]*】|【計算原則】|【計算方式】|公式：|公式:)([\s\S]*?)(?=(?:【代號與單位】|【符號】|【已知】|【代入計算】|【計算】|【計算原則】|【計算方式】|【解題】|【推論】|【判斷】|【選項辨析】|$))/);
  if(!match)return '';
  const formula=match[1].trim().split(/\n/)[0].replace(/^[-：:\s]+/,'');
  if(!formula)return '';
