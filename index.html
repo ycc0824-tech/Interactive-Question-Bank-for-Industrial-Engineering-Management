@@ -296,8 +296,8 @@ function renderQuestionStem(q){
 }
 function renderFormulaHint(q){
  const raw=String(q.explanation||'');
- const matches=[...raw.matchAll(/(?:【公式[^】]*】|【計算原則】|【計算方式】|公式：|公式:)([^\\n]*)/g)];
- const formulas=matches.map(m=>m[1].trim().replace(/^[-：:\\s]+/,'' )).filter(Boolean);
+ const matches=[...raw.matchAll(/(?:【公式[^】]*】|【計算原則】|【計算方式】|公式：|公式:)([^\n]*)/g)];
+ const formulas=matches.map(m=>m[1].trim().replace(/^[-：:\s]+/,'' )).filter(Boolean);
  if(!formulas.length)return '';
  return '<div class="formula-hint"><strong>公式提示</strong><div class="formula-text">'+formulas.map(esc).join('<br>')+'</div></div>';
 }
