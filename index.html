@@ -298,7 +298,7 @@ function renderFormulaHint(q){
  const raw=String(q.explanation||'');
  const match=raw.match(/(?:【公式(?:與排序|提示)?】|【計算原則】|【計算方式】|公式：|公式:)([\s\S]*?)(?=(?:【符號】|【已知】|【解題】|【計算】|【計算原則】|【計算方式】|【推論】|【判斷】|【選項辨析】|$))/);
  if(!match)return '';
- const formula=match[1].trim().replace(/^[-：:\s]+/,'');
+ const formula=match[1].trim().split(/\n/)[0].replace(/^[-：:\s]+/,'');
  if(!formula)return '';
  return '<div class="formula-hint"><strong>公式提示</strong><div class="formula-text">'+esc(formula)+'</div></div>';
 }
