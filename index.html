@@ -133,7 +133,7 @@ function setMode(m){
  $('practiceBtn').classList.toggle('active',m==='practice');
  $('examBtn').classList.toggle('active',m==='exam');
  $('modeTitle').textContent=m==='practice'?'練習模式':'模擬考試';
- $('modeDesc').textContent=m==='practice'?'自行選擇題數；每回合隨機抽題，作答後立即顯示答案與解析。':'依該科正式考試題數出題；保留前回合約70%題目並替換約30%，作答期間不顯示答案，交卷後統一檢討。';
+ $('modeDesc').textContent=m==='practice'?'自行選擇題數；每回合隨機抽題，作答後立即顯示答案與解析。':'依該科正式考試題數出題；保留前回合約70%題目並替換約30%，選擇答案後立即顯示批改結果、正確答案與解析，完成後可交卷查看成績。';
  $('practiceCountField').classList.toggle('hide',m!=='practice');
 }
 function shuffle(a){let x=[...a];for(let i=x.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;}
