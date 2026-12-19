@@ -296,7 +296,7 @@ function renderQuestionStem(q){
 }
 function renderFormulaHint(q){
  const raw=String(q.explanation||'');
- const rows=raw.split(/\\r?\\n/);
+ const rows=raw.split(/\r?\n/);
  const picked=[];
  let active=false,section='';
  for(const row of rows){
@@ -314,7 +314,7 @@ function renderFormulaHint(q){
   if(active)picked.push(line);
  }
  if(!picked.length)return '';
- return '<details class="formula-hint"><summary>公式與計算提示（點擊展開）</summary><div class="formula-content"><div class="formula-text">'+esc(picked.join('\\n'))+'</div></div></details>';
+ return '<details class="formula-hint"><summary>公式與計算提示（點擊展開）</summary><div class="formula-content"><div class="formula-text">'+esc(picked.join('\n'))+'</div></div></details>';
 }
 function render(){if(!session.length)return;let q=session[idx],picked=answers[q.id]||'';$('position').textContent=`第 ${idx+1} / ${session.length} 題`;$('scoreLive').textContent=`已作答 ${Object.keys(answers).filter(k=>answers[k]).length} / ${session.length} 題`;$('progressBar').style.width=((idx+1)/session.length*100)+'%';
 let opts=Object.entries(q.options);let html=`<article class="question"><div class="qmeta"><span class="tag">${q.subject}</span><span class="tag">${q.year} 年第 ${q.session} 次</span><span class="tag">原第 ${q.number} 題</span><span class="tag">${q.appearances.length>1?'重複考題 ×'+q.appearances.length:'歷屆題'}</span>${q.verified===false?'<span class="tag">待複核</span>':''}</span>${q._groupSize>1?`<span class="tag group-tag">題組第 ${q._groupIndex} / ${q._groupSize} 題</span>`:''}</div>${renderQuestionStem(q)}${renderFormulaHint(q)}<div class="options">${opts.map(([k,v])=>{let state='';if(picked){if(isCorrect(q,k))state='correct';else if(k===picked)state='wrong';}return `<label class="option ${picked===k?'selected':''} ${state}"><input type="radio" name="answer" value="${k}" ${picked===k?'checked':''} ${picked?'disabled':''}><span><b>(${k})</b> ${esc(v)}</span></label>`}).join('')}</div>`;
